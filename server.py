@@ -104,7 +104,7 @@ def session():
     with lock:
         calls[sid] = {"to": request.form.get("To", ""), "final": [], "partial": ""}
     r = VoiceResponse()
-    r.say("Transcribing. Press pound after each message. Hang up when you're done.")
+    r.say("Transcribing.")
     r.start().transcription(status_callback_url=f"{BASE}/transcript", language_code=LANG,
                             track="inbound_track", partial_results=True)
     return twiml(wait_for_keys(r))
