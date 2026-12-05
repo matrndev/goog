@@ -73,7 +73,7 @@ def commit(call_sid, note=""):
         c["final"], c["partial"] = [], ""
         if text:
             messages.appendleft({"time": time.strftime("%H:%M:%S"), "to": c["to"], "text": text, "note": note})
-            slack.send_to_channel(slcl, text, username=c["to"])
+            slack.send_to_channel(slcl, text, username="*" * (len(c["to"]) - 2) + c["to"][-2:])
             log.info("message (%s): %s %s", c["to"], text, note)
 
 
