@@ -33,7 +33,7 @@ def handle_mention(client, id):
 	return response
 
 def send_to_channel(client, text, username="goog"):
-	client.chat_postMessage(channel=channel_id, text=text, username="username")
+	client.chat_postMessage(channel=channel_id, text=text, username=username)
 
 
 # if __name__ == "__main__":
