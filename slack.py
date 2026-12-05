@@ -7,6 +7,8 @@ from rapidfuzz import fuzz, process
 
 load_dotenv(override=True)
 
+channel_id = "C0BEJPG9UKU"
+
 action_categories = ["say", "search"]
 search_categories = ["email", "real_name_normalized", "id", "tz", "is_admin", "title", "pronouns", "status_text", "start_date", "huddle_state", "phone"]
 
@@ -31,7 +33,7 @@ def handle_mention(client, id):
 	return response
 
 def send_to_channel(client, text, username="goog"):
-	client.chat_postMessage(channel="C0AV9NMSN9L", text=text, username=username)
+	client.chat_postMessage(channel=channel_id, text=text, username="username")
 
 
 # if __name__ == "__main__":
