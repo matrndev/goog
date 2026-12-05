@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Transcriber</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <h1>Call {{ number }}</h1>
+  <p>It rings busy, then calls you back. Talk, press <b>#</b> to send, hang up to stop.</p>
+
+  <h2>Live</h2>
+  <div id="live"><p class="t">No active call</p></div>
+
+  <h2>Messages</h2>
+  <div id="msgs"></div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
