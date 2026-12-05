@@ -13,6 +13,15 @@ load_dotenv(Path(__file__).with_name(".env"))
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("transcriber")
+logging.getLogger("twilio.http_client").setLevel(logging.WARNING)   # don't dump every API request
+
+
+class _HidePolling(logging.Filter):
+    def filter(self, record):
+        return "/api/state" not in record.getMessage()
+
+
+logging.getLogger("werkzeug").addFilter(_HidePolling())             # the page polls every second
 
 SID = os.environ["TWILIO_ACCOUNT_SID"]
 TOKEN = os.environ["TWILIO_AUTH_TOKEN"]
@@ -23,7 +32,7 @@ PORT = int(os.environ.get("PORT", "5000"))
 LANG = os.environ.get("SPEECH_LANG", "en-US")
 DELAY = float(os.environ.get("CALLBACK_DELAY_SECONDS", "4"))   # let the caller's line free up
 GRACE = float(os.environ.get("FLUSH_GRACE_SECONDS", "1.5"))    # wait for last words after #
-MAX_CALL_SECONDS = int(os.environ.get("MAX_CALL_SECONDS", "1800"))
+MAX_CALL_SECONDS = os.environ.get("MAX_CALL_SECONDS")             # optional; trial accounts max out at 600
 
 app = Flask(__name__)
 client = Client(SID, TOKEN)
@@ -79,8 +88,8 @@ def incoming():
     if caller.startswith("+"):
         def call_back():
             try:
-                call = client.calls.create(to=caller, from_=NUMBER, url=f"{BASE}/session",
-                                           time_limit=MAX_CALL_SECONDS)
+                extra = {"time_limit": int(MAX_CALL_SECONDS)} if MAX_CALL_SECONDS else {}
+                call = client.calls.create(to=caller, from_=NUMBER, url=f"{BASE}/session", **extra)
                 log.info("calling back %s (%s)", caller, call.sid)
             except Exception as e:
                 log.error("callback to %s failed: %s", caller, e)
