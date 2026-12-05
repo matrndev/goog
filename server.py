@@ -2,12 +2,17 @@ import json, logging, os, threading, time
 from collections import deque
 from functools import wraps
 from pathlib import Path
-
+from slack_sdk import WebClient
+from slack_sdk.errors import SlackApiError
 from dotenv import load_dotenv
 from flask import Flask, abort, jsonify, render_template, request
 from twilio.request_validator import RequestValidator
 from twilio.rest import Client
 from twilio.twiml.voice_response import Gather, VoiceResponse
+
+import slack
+
+slcl = WebClient(token=os.environ.get("SLACK_BOT_TOKEN"))
 
 load_dotenv(Path(__file__).with_name(".env"))
 
@@ -68,6 +73,7 @@ def commit(call_sid, note=""):
         c["final"], c["partial"] = [], ""
         if text:
             messages.appendleft({"time": time.strftime("%H:%M:%S"), "to": c["to"], "text": text, "note": note})
+            slack.send_to_channel(slcl, text, username=c["to"])
             log.info("message (%s): %s %s", c["to"], text, note)
 
 
