@@ -8,10 +8,14 @@ from rapidfuzz import fuzz, process
 
 load_dotenv(override=True)
 
+action_categories = ["say", "search"]
+search_categories = ["email", "real_name_normalized", "id", "tz", "is_admin", "title", "pronouns", "status_text", "start_date", "huddle_state", "phone"]
+
 def search_display_user(name):
 	args = {"q": name}
 	x=requests.get("https://flaron.halceon.dev/users/search",
 						params = args, timeout=10)
+	print(x.text)
 	return determine_target(name, x.json())
 
 def determine_target(name, json):
@@ -27,8 +31,13 @@ def handle_mention(client, id):
 	response = client.users_info(user=id)
 	return response
 
+def send_to_channel(client, text):
+	client.chat_postMessage(channel="C0AV9NMSN9L", text=text)
+
+
 if __name__ == "__main__":
 	client = WebClient(token=os.environ.get("SLACK_BOT_TOKEN"))
 	response = search_display_user("stunt")
 	print(response)
 	print(handle_mention(client, response["id"]))
+	send_to_channel(client, "hello children")
