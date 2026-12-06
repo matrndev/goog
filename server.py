@@ -9,6 +9,8 @@ from flask import Flask, abort, jsonify, render_template, request
 from twilio.request_validator import RequestValidator
 from twilio.rest import Client
 from twilio.twiml.voice_response import Gather, VoiceResponse
+from slack_bolt import App
+from slack_bolt.adapter.socket_mode import SocketModeHandler
 
 import slack
 
@@ -173,3 +175,4 @@ def index():
 
 if __name__ == "__main__":
     app.run(host=HOST, port=PORT, threaded=True)
+	SocketModeHandler(app, os.environ["SLACK_APP_TOKEN"]).start()
