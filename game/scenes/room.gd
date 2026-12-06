@@ -1,3 +1,4 @@
+class_name Room2D
 extends Node2D
 ## A room tied to a Slack channel. When a caller's avatar walks into the Area2D,
 ## the server is told to post their speech into channel_id (plus the logs channel);

@@ -5,12 +5,22 @@ extends Node2D
 	set(val):
 		val.other = self
 		other = val
-@export_range(0,3,1) var rot: int
+@export_range(0,3,1) var rot: int:
+	get: return rot
+	set(val):
+		$D.rotation_degrees = 90*val
+		rot = val
+@export var room: Room2D
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
-	pass # Replace with function body.
+	await get_tree().create_timer(0.1).timeout
+	$D.body_entered.connect(_on_enter)
 
+func _on_enter(body: Node2D) -> void:
+	if body.is_in_group("player"):
+		print(str(body)+" entered door "+str(name)+", going to "+str(other.name))
+		body.global_position = other.global_position
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:

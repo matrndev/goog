@@ -1,14 +1,14 @@
 [gd_scene format=4 uid="uid://dn1n0h6ty6m3f"]
 
 [ext_resource type="TileSet" uid="uid://2ehu61xbuxwg" path="res://scenes/tileset.tres" id="1_llheb"]
-[ext_resource type="Script" path="res://scenes/room.gd" id="2_room"]
+[ext_resource type="Script" uid="uid://b5cjq8ifdj2vf" path="res://scenes/room.gd" id="2_room"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_4vkhl"]
 size = Vector2(416, 128)
 
 [node name="Room" type="Node2D" unique_id=670229588]
-script = ExtResource("2_room")
 texture_filter = 1
+script = ExtResource("2_room")
 
 [node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=512084929]
 texture_filter = 1
