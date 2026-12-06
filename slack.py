@@ -11,7 +11,9 @@ load_dotenv(override=True)
 app = App(token=os.environ.get("SLACK_BOT_TOKEN"))
 
 
-
+def get_channel_name(client, cid):
+	response = client.conversations_info(channel=cid)
+	return response["channel"]["name"]
 
 action_categories = ["say", "search"]
 search_categories = ["email", "real_name_normalized", "id", "tz", "is_admin", "title", "pronouns", "status_text", "start_date", "huddle_state", "phone"]
