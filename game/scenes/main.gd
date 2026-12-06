@@ -39,6 +39,8 @@ func _ready() -> void:
 			rooms.append(n)
 		elif n is Door2D:
 			doors[_cell_of(n.global_position)] = n
+			if n.other == null:
+				push_warning("door %s has no `other`; it will act as a wall" % n.get_path())
 		if n is TileMapLayer and n != map:
 			layers.append(n)
 

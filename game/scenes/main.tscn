@@ -21,22 +21,22 @@ metadata/_edit_lock_ = true
 chat = false
 title = "lobby"
 
-[node name="DoorUp" parent="Lobby" instance=ExtResource("5_door")]
+[node name="DoorUp" parent="Lobby" node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
 position = Vector2(248, 40)
 rot = 0
 other = NodePath("../../RoomUp/Door")
 
-[node name="DoorRight" parent="Lobby" instance=ExtResource("5_door")]
+[node name="DoorRight" parent="Lobby" node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
 position = Vector2(472, 168)
 rot = 1
 other = NodePath("../../RoomRight/Door")
 
-[node name="DoorDown" parent="Lobby" instance=ExtResource("5_door")]
+[node name="DoorDown" parent="Lobby" node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
 position = Vector2(248, 248)
 rot = 2
 other = NodePath("../../RoomDown/Door")
 
-[node name="DoorLeft" parent="Lobby" instance=ExtResource("5_door")]
+[node name="DoorLeft" parent="Lobby" node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
 position = Vector2(8, 168)
 rot = 3
 other = NodePath("../../RoomLeft/Door")
@@ -47,7 +47,7 @@ open_up = false
 open_left = false
 open_right = false
 
-[node name="Door" parent="RoomUp" instance=ExtResource("5_door")]
+[node name="Door" parent="RoomUp" node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
 position = Vector2(248, 248)
 rot = 2
 other = NodePath("../../Lobby/DoorUp")
@@ -58,7 +58,7 @@ open_up = false
 open_down = false
 open_right = false
 
-[node name="Door" parent="RoomRight" instance=ExtResource("5_door")]
+[node name="Door" parent="RoomRight" node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
 position = Vector2(8, 168)
 rot = 3
 other = NodePath("../../Lobby/DoorRight")
@@ -69,7 +69,7 @@ open_down = false
 open_left = false
 open_right = false
 
-[node name="Door" parent="RoomDown" instance=ExtResource("5_door")]
+[node name="Door" parent="RoomDown" node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
 position = Vector2(248, 40)
 rot = 0
 other = NodePath("../../Lobby/DoorDown")
@@ -80,7 +80,7 @@ open_up = false
 open_down = false
 open_left = false
 
-[node name="Door" parent="RoomLeft" instance=ExtResource("5_door")]
+[node name="Door" parent="RoomLeft" node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
 position = Vector2(472, 168)
 rot = 1
 other = NodePath("../../Lobby/DoorLeft")
