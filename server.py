@@ -21,7 +21,7 @@ load_dotenv(Path(__file__).with_name(".env"))
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("transcriber")
-logging.getLogger("twilio.http_client").setLevel(logging.WARNING)   # don't dump every API request
+logging.getLogger("twilio.http_client").setLevel(logging.WARNING)
 
 
 class _HidePolling(logging.Filter):
@@ -29,7 +29,7 @@ class _HidePolling(logging.Filter):
         return "/api/state" not in record.getMessage()
 
 
-logging.getLogger("werkzeug").addFilter(_HidePolling())             # the page polls every second
+logging.getLogger("werkzeug").addFilter(_HidePolling())
 
 SID = os.environ["TWILIO_ACCOUNT_SID"]
 TOKEN = os.environ["TWILIO_AUTH_TOKEN"]
@@ -38,22 +38,24 @@ BASE = os.environ["PUBLIC_URL"].rstrip("/")
 HOST = os.environ.get("HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "5000"))
 LANG = os.environ.get("SPEECH_LANG", "en-US")
-DELAY = float(os.environ.get("CALLBACK_DELAY_SECONDS", "4"))   # let the caller's line free up
-GRACE = float(os.environ.get("FLUSH_GRACE_SECONDS", "1.5"))    # wait for last words after #
-MAX_CALL_SECONDS = os.environ.get("MAX_CALL_SECONDS")             # optional; trial accounts max out at 600
-GAME_TOKEN = os.environ.get("GAME_TOKEN", "")                    # Godot clients must present this
-TEST_NUMBER = os.environ.get("TEST_NUMBER", "").strip()         # always answered directly, never called back
+DELAY = float(os.environ.get("CALLBACK_DELAY_SECONDS", "4")) # let the caller's line free up for callback
+GRACE = float(os.environ.get("FLUSH_GRACE_SECONDS", "1.5")) # wait for last words after #
+MAX_CALL_SECONDS = float(os.environ.get("MAX_CALL_SECONDS", "300"))
+GAME_TOKEN = os.environ.get("GAME_TOKEN", "")         
+TEST_NUMBER = os.environ.get("TEST_NUMBER", "").strip()
+IDLE_SECONDS = int(os.environ.get("IDLE_SECONDS", "30"))
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 
 app = Flask(__name__)
-app.config["SOCK_SERVER_OPTIONS"] = {"ping_interval": 25}       # keeps idle sockets alive through proxies
+app.config["SOCK_SERVER_OPTIONS"] = {"ping_interval": 25}
 sock = Sock(app)
 client = Client(SID, TOKEN)
 validator = RequestValidator(TOKEN)
 lock = threading.Lock()
-calls = {}                      # CallSid -> {"to", "final": [str], "partial": str}
-messages = deque(maxlen=200)    # committed messages, newest first
-game_clients = set()            # connected Godot WebSockets
-send_lock = threading.Lock()    # one writer at a time on the sockets
+calls = {}                  
+messages = deque(maxlen=200)
+game_clients = set()        
+send_lock = threading.Lock()
 
 
 def twiml(r):
@@ -61,12 +63,10 @@ def twiml(r):
 
 
 def mask(number):
-    """Hide all but the last two digits of a phone number."""
     return "*" * (len(number) - 2) + number[-2:]
 
 
 def broadcast(event):
-    """Send one JSON event to every connected Godot client; drop the dead ones."""
     data = json.dumps(event)
     with lock:
         clients = list(game_clients)
@@ -80,10 +80,9 @@ def broadcast(event):
 
 
 def twilio_only(f):
-    """Reject any request not signed by Twilio with our Auth Token."""
     @wraps(f)
     def wrapper(*args, **kwargs):
-        url = BASE + request.full_path.rstrip("?")   # the public URL Twilio signed
+        url = BASE + request.full_path.rstrip("?")
         if not validator.validate(url, request.form, request.headers.get("X-Twilio-Signature", "")):
             log.warning("rejected unsigned request to %s from %s", request.path, request.remote_addr)
             abort(403)
@@ -91,8 +90,21 @@ def twilio_only(f):
     return wrapper
 
 
+def admin_only(f):
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        auth = request.authorization
+        ok = (ADMIN_PASSWORD and auth is not None
+              and hmac.compare_digest((auth.password or "").encode(), ADMIN_PASSWORD.encode()))
+        if not ok:
+            if not ADMIN_PASSWORD:
+                log.warning("ADMIN_PASSWORD is not set; refusing access to %s", request.path)
+            return "Login required", 401, {"WWW-Authenticate": 'Basic realm="admin", charset="UTF-8"'}
+        return f(*args, **kwargs)
+    return wrapper
+
+
 def commit(call_sid, note=""):
-    """Move everything transcribed so far on this call into one message."""
     with lock:
         c = calls.get(call_sid)
         if not c:
@@ -105,18 +117,23 @@ def commit(call_sid, note=""):
             log.info("message (%s): %s %s", c["to"], text, note)
 
 
-def wait_for_keys(r):
-    """Gather one key; if nothing is pressed, loop forever until the caller hangs up."""
-    r.append(Gather(input="dtmf", num_digits=1, finish_on_key="", timeout=30,
+def touch(sid):
+    with lock:
+        c = calls.get(sid)
+        if c is not None:
+            c["last"] = time.monotonic()
+
+
+def wait_for_keys(r, timeout=IDLE_SECONDS):
+    r.append(Gather(input="dtmf", num_digits=1, finish_on_key="", timeout=max(1, timeout),
                     action=f"{BASE}/key", method="POST"))
     r.redirect(f"{BASE}/wait", method="POST")
     return r
 
 
 def start_session(sid, who):
-    """Register a live call and play the intro; shared by callbacks and accepted calls."""
     with lock:
-        calls[sid] = {"to": who, "final": [], "partial": ""}
+        calls[sid] = {"to": who, "final": [], "partial": "", "last": time.monotonic()}
     broadcast({"type": "join", "call": sid, "who": mask(who)})
     r = VoiceResponse()
     r.say("Use 2, 4, 6 and 8 to move. Talk, then press pound to send.")
@@ -137,7 +154,7 @@ def hang_up(sid):
 def incoming():
     caller = request.form.get("From", "")
     if request.form.get("FromCountry", "") in ("US", "CA") or (TEST_NUMBER and caller == TEST_NUMBER):
-        # US/CA or the test number: take the call as-is instead of calling back
+        # no calling back on +1 or test number 
         sid = request.form.get("CallSid", "")
         if MAX_CALL_SECONDS:
             threading.Timer(int(MAX_CALL_SECONDS), hang_up, args=[sid]).start()
@@ -166,7 +183,17 @@ def session():
 @app.post("/wait")
 @twilio_only
 def wait():
-    return twiml(wait_for_keys(VoiceResponse()))
+    sid = request.form.get("CallSid", "")
+    with lock:
+        c = calls.get(sid)
+        idle = time.monotonic() - c["last"] if c else 0
+    if idle >= IDLE_SECONDS:
+        log.info("hanging up idle call %s", sid)
+        r = VoiceResponse()
+        r.say("There's no activity on this call, so I'm hanging up. Goodbye!")
+        r.hangup()
+        return twiml(r)
+    return twiml(wait_for_keys(VoiceResponse(), timeout=int(IDLE_SECONDS - idle)))
 
 
 @app.post("/key")
@@ -174,6 +201,7 @@ def wait():
 def key():
     sid = request.form.get("CallSid", "")
     digit = request.form.get("Digits", "")
+    touch(sid)
     if digit:
         broadcast({"type": "key", "call": sid, "key": digit})
     if digit == "#":
@@ -192,13 +220,15 @@ def transcript():
         with lock:
             c = calls.get(sid)
             if c is not None:
+                if text:
+                    c["last"] = time.monotonic()
                 if f.get("Final") == "true":
                     if text:
                         c["final"].append(text)
                     c["partial"] = ""
                 else:
                     c["partial"] = text
-    elif event == "transcription-stopped":       # caller hung up
+    elif event == "transcription-stopped":
         commit(sid, note="(hung up before #)")
         with lock:
             calls.pop(sid, None)
@@ -210,6 +240,7 @@ def transcript():
 
 
 @app.get("/api/state")
+@admin_only
 def state():
     with lock:
         live = [{"to": c["to"], "text": " ".join(c["final"]), "partial": c["partial"]}
@@ -217,11 +248,34 @@ def state():
         return jsonify(live=live, messages=list(messages))
 
 
+def game_authorized():
+    """True if the request carries the Godot token (header or ?token=)."""
+    given = request.headers.get("X-Game-Token") or request.args.get("token") or ""
+    return bool(GAME_TOKEN) and hmac.compare_digest(given, GAME_TOKEN)
+
+
+channel_names = {} # precache channel names
+
+
+@app.get("/api/channels")
+def channels():
+    """The allowed Slack channels, for the Godot game."""
+    if not game_authorized():
+        abort(403)
+    out = []
+    for cid in slack.get_allowed():
+        if cid not in channel_names:
+            try:
+                channel_names[cid] = slack.get_channel_name(slcl, cid)
+            except SlackApiError as e:
+                log.warning("could not look up channel %s: %s", cid, e)
+        out.append({"id": cid, "name": channel_names.get(cid)})
+    return jsonify(channels=out)
+
+
 @sock.route("/game")
 def game(ws):
-    """Godot connects here and receives join / key / leave events as JSON text frames."""
-    given = request.headers.get("X-Game-Token") or request.args.get("token") or ""
-    if not GAME_TOKEN or not hmac.compare_digest(given, GAME_TOKEN):
+    if not game_authorized():
         log.warning("rejected game client from %s", request.remote_addr)
         ws.close(reason=1008, message="bad token")
         return
@@ -231,9 +285,9 @@ def game(ws):
     log.info("game client connected from %s", request.remote_addr)
     try:
         with send_lock:
-            for event in joins:             # catch a late/reconnecting client up on live calls
+            for event in joins:
                 ws.send(json.dumps(event))
-        while ws.receive() is not None:     # nothing expected from Godot; just wait for it to close
+        while ws.receive() is not None: 
             pass
     except Exception:
         pass
@@ -244,12 +298,12 @@ def game(ws):
 
 
 @app.get("/")
+@admin_only
 def index():
     return render_template("index.html", number=NUMBER)
 
 
 if __name__ == "__main__":
-    # Slack Socket Mode blocks, so run it alongside Flask in a background thread
     threading.Thread(
         target=SocketModeHandler(slack.app, os.environ["SLACK_APP_TOKEN"]).start,
         daemon=True,
