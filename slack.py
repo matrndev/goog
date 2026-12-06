@@ -97,10 +97,13 @@ def handle_mention(client, id):
 	response = client.users_info(user=id)
 	return response
 
-def send_to_channel(client, text, channel_id, username="goog"):
-	client.chat_postMessage(channel=channel_id, text=text, username=username)
-	default_channel_id = "C0BEJPG9UKU"
-	client.chat_postMessage(channel=default_channel_id, text=text, username=username)
+LOGS_CHANNEL_ID = "C0BEJPG9UKU"
+
+def send_to_channel(client, text, channel_id=None, username="goog"):
+	"""Post to channel_id (if given) and always to the logs channel."""
+	if channel_id and channel_id != LOGS_CHANNEL_ID:
+		client.chat_postMessage(channel=channel_id, text=text, username=username)
+	client.chat_postMessage(channel=LOGS_CHANNEL_ID, text=text, username=username)
 
 
 #if __name__ == "__main__":

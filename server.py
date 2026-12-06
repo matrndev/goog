@@ -174,5 +174,9 @@ def index():
 
 
 if __name__ == "__main__":
+    # Slack Socket Mode blocks, so run it alongside Flask in a background thread
+    threading.Thread(
+        target=SocketModeHandler(slack.app, os.environ["SLACK_APP_TOKEN"]).start,
+        daemon=True,
+    ).start()
     app.run(host=HOST, port=PORT, threaded=True)
-	SocketModeHandler(app, os.environ["SLACK_APP_TOKEN"]).start()
