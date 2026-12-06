@@ -42,6 +42,7 @@ DELAY = float(os.environ.get("CALLBACK_DELAY_SECONDS", "4"))   # let the caller'
 GRACE = float(os.environ.get("FLUSH_GRACE_SECONDS", "1.5"))    # wait for last words after #
 MAX_CALL_SECONDS = os.environ.get("MAX_CALL_SECONDS")             # optional; trial accounts max out at 600
 GAME_TOKEN = os.environ.get("GAME_TOKEN", "")                    # Godot clients must present this
+TEST_NUMBER = os.environ.get("TEST_NUMBER", "").strip()         # always answered directly, never called back
 
 app = Flask(__name__)
 app.config["SOCK_SERVER_OPTIONS"] = {"ping_interval": 25}       # keeps idle sockets alive through proxies
@@ -135,8 +136,8 @@ def hang_up(sid):
 @twilio_only
 def incoming():
     caller = request.form.get("From", "")
-    if request.form.get("FromCountry", "") in ("US", "CA"):
-        # free to receive from here: take the call as-is instead of calling back
+    if request.form.get("FromCountry", "") in ("US", "CA") or (TEST_NUMBER and caller == TEST_NUMBER):
+        # US/CA or the test number: take the call as-is instead of calling back
         sid = request.form.get("CallSid", "")
         if MAX_CALL_SECONDS:
             threading.Timer(int(MAX_CALL_SECONDS), hang_up, args=[sid]).start()
