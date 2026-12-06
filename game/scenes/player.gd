@@ -15,6 +15,7 @@ var _tween: Tween
 
 
 func _ready() -> void:
+	add_to_group("player")
 	var label := Label.new()
 	label.text = who
 	label.add_theme_font_size_override("font_size", 8)
