@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://b8u2lsnxxmycn"]
+
+[ext_resource type="Script" uid="uid://d0548ebhya53k" path="res://scripts/door.gd" id="1_hpvv5"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_4vkhl"]
+size = Vector2(12, 2)
+
+[node name="Door" type="Node2D" unique_id=2069926212]
+script = ExtResource("1_hpvv5")
+
+[node name="D" type="Area2D" parent="." unique_id=1204587537]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="D" unique_id=1650496040]
+position = Vector2(0, 8)
+shape = SubResource("RectangleShape2D_4vkhl")
