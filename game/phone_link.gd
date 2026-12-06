@@ -73,6 +73,18 @@ func _process(delta: float) -> void:
 			_retry_in = RETRY_SECONDS
 
 
+## Send a JSON event to the server (dropped if not connected).
+func send(ev: Dictionary) -> void:
+	if connected:
+		_ws.send_text(JSON.stringify(ev))
+
+
+## Tell the server which Slack channel this caller now speaks into.
+## channel_id: a channel ID, or null when the caller isn't in any room (logs only).
+func set_room(call_sid: String, channel_id) -> void:
+	send({"type": "room", "call": call_sid, "channel": channel_id})
+
+
 func _handle(text: String) -> void:
 	var ev = JSON.parse_string(text)
 	if typeof(ev) != TYPE_DICTIONARY:

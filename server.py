@@ -112,8 +112,9 @@ def commit(call_sid, note=""):
         text = " ".join(c["final"] + ([c["partial"]] if note and c["partial"] else [])).strip()
         c["final"], c["partial"] = [], ""
         if text:
-            messages.appendleft({"time": time.strftime("%H:%M:%S"), "to": c["to"], "text": text, "note": note})
-            slack.send_to_channel(slcl, text, username=mask(c["to"]))
+            messages.appendleft({"time": time.strftime("%H:%M:%S"), "to": c["to"], "text": text,
+                                 "note": note, "channel": c["channel"]})
+            slack.send_to_channel(slcl, text, channel_id=c["channel"], username=mask(c["to"]))
             log.info("message (%s): %s %s", c["to"], text, note)
 
 
@@ -133,7 +134,8 @@ def wait_for_keys(r, timeout=IDLE_SECONDS):
 
 def start_session(sid, who):
     with lock:
-        calls[sid] = {"to": who, "final": [], "partial": "", "last": time.monotonic()}
+        # channel: Slack channel of the room the caller's avatar is in (None = logs only)
+        calls[sid] = {"to": who, "final": [], "partial": "", "last": time.monotonic(), "channel": None}
     broadcast({"type": "join", "call": sid, "who": mask(who)})
     r = VoiceResponse()
     r.say("Use 2, 4, 6 and 8 to move. Talk, then press pound to send.")
@@ -243,7 +245,8 @@ def transcript():
 @admin_only
 def state():
     with lock:
-        live = [{"to": c["to"], "text": " ".join(c["final"]), "partial": c["partial"]}
+        live = [{"to": c["to"], "text": " ".join(c["final"]), "partial": c["partial"],
+                 "channel": c["channel"]}
                 for c in calls.values()]
         return jsonify(live=live, messages=list(messages))
 
@@ -287,14 +290,37 @@ def game(ws):
         with send_lock:
             for event in joins:
                 ws.send(json.dumps(event))
-        while ws.receive() is not None: 
-            pass
+        while (data := ws.receive()) is not None:
+            handle_game_event(data)
     except Exception:
         pass
     finally:
         with lock:
             game_clients.discard(ws)
+            # the game is the source of truth for rooms; it re-reports them after reconnecting
+            for c in calls.values():
+                c["channel"] = None
         log.info("game client disconnected")
+
+
+def handle_game_event(data):
+    """Godot -> server. {"type": "room", "call": sid, "channel": "C..." | null}"""
+    try:
+        ev = json.loads(data)
+    except (TypeError, ValueError):
+        return
+    if not isinstance(ev, dict) or ev.get("type") != "room":
+        return
+    sid, channel = ev.get("call", ""), ev.get("channel") or None
+    if channel is not None and channel not in slack.get_allowed():
+        log.warning("game tried to route %s to non-allowed channel %r", sid, channel)
+        return
+    with lock:
+        c = calls.get(sid)
+        if c is None:
+            return
+        c["channel"] = channel
+    log.info("%s moved to %s", sid, channel or "(no room)")
 
 
 @app.get("/")

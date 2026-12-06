@@ -38,6 +38,7 @@ func _on_joined(sid: String, who: String) -> void:
 	var cell := _free_cell_near(rect.position + rect.size / 2)
 	var p = PlayerScene.instantiate()
 	p.who = who
+	p.sid = sid
 	p.color = Color.from_hsv(float(hash(sid) % 360) / 360.0, 0.6, 0.95)
 	p.place(cell, _pixel(cell))
 	add_child(p)

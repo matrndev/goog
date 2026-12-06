@@ -10,6 +10,9 @@ from slack_bolt.adapter.socket_mode import SocketModeHandler
 load_dotenv(override=True)
 app = App(token=os.environ.get("SLACK_BOT_TOKEN"))
 
+# Every message goes here; callers in no room go only here. Never offered to the game.
+LOGS_CHANNEL_ID = "C0CPQ34R8MT"
+
 action_categories = ["say", "search"]
 search_categories = ["id", "tz", "is_admin"]
 profile_search_categories = ["email", "real_name_normalized", "title", "pronouns", "status_text", "start_date", "huddle_state", "phone", "status_emoji"]
@@ -35,12 +38,12 @@ def search_directory(client, target, category):
 def get_allowed():
 	try:
 		with open("channel_ids.txt", "r") as f:
-			return [l.strip() for l in f if l.strip()]
+			return [l.strip() for l in f if l.strip() and l.strip() != LOGS_CHANNEL_ID]
 	except FileNotFoundError:
 		return []
 
 def add_channel(cid):
-	if cid in get_allowed():
+	if cid == LOGS_CHANNEL_ID or cid in get_allowed():
 		return False
 	with open("channel_ids.txt", "a") as f:
 		f.write(cid + 	"\n")
@@ -112,8 +115,6 @@ def determine_target(name, json):
 def handle_mention(client, id):
 	response = client.users_info(user=id)
 	return response
-
-LOGS_CHANNEL_ID = "C0CPQ34R8MT"
 
 def send_to_channel(client, text, channel_id=None, username="goog"):
 	"""Post to channel_id (if given) and always to the logs channel."""

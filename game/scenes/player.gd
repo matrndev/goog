@@ -8,6 +8,8 @@ const SIZE := 12.0  # drawn square, a bit smaller than a 16px tile
 var grid_pos := Vector2i.ZERO
 var color := Color.WHITE
 var who := ""
+var sid := ""  # call SID, the id the server knows this caller by
+var room: Node = null  # Room the player is currently standing in
 
 var _tween: Tween
 
