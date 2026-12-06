@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://bvp2jf3c6wbbj" path="res://scenes/main.gd" id="2_main"]
 [ext_resource type="Script" uid="uid://3bi7alw4kkmk" path="res://scenes/infinite_grid.gd" id="3_sugp2"]
 [ext_resource type="PackedScene" uid="uid://dn1n0h6ty6m3f" path="res://scenes/Room.tscn" id="4_jyhfs"]
+[ext_resource type="PackedScene" uid="uid://b8u2lsnxxmycn" path="res://scenes/door.tscn" id="5_tbgi4"]
 
 [node name="main" type="Node2D" unique_id=1482930807]
 script = ExtResource("2_main")
@@ -17,3 +18,14 @@ script = ExtResource("3_sugp2")
 metadata/_edit_lock_ = true
 
 [node name="Room" parent="." unique_id=670229588 instance=ExtResource("4_jyhfs")]
+
+[node name="Room2" parent="." unique_id=70908879 instance=ExtResource("4_jyhfs")]
+position = Vector2(0, -304)
+
+[node name="DoorsGroup" type="Node2D" parent="." unique_id=242257362]
+
+[node name="Door" parent="DoorsGroup" unique_id=2069926212 instance=ExtResource("5_tbgi4")]
+position = Vector2(248, 64)
+
+[node name="Door2" parent="DoorsGroup" unique_id=1813723807 instance=ExtResource("5_tbgi4")]
+position = Vector2(248, -48)

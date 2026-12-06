@@ -8,7 +8,8 @@ extends Node2D
 @export_range(0,3,1) var rot: int:
 	get: return rot
 	set(val):
-		$D.rotation_degrees = 90*val
+		print(str(name)+" "+str(val))
+		$D.global_rotation_degrees = 90*val
 		rot = val
 @export var room: Room2D
 
