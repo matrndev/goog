@@ -42,10 +42,13 @@ func _ready() -> void:
 	var r := pixel_rect()
 	_label = Label.new()
 	_label.add_theme_font_size_override("font_size", 20)
+	_label.add_theme_color_override("font_color","#eed8f3")
+	_label.add_theme_color_override("font_outline","#000")
+	_label.add_theme_constant_override("outline_size", 5)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_label.position = r.position - global_position
-	_label.size = Vector2(r.size.x, 32)  # the two black rows above the top wall
+	_label.size = Vector2(r.size.x, 256)  # the two black rows above the top wall
 	add_child(_label)
 	_refresh_label()
 

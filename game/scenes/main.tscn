@@ -21,66 +21,68 @@ metadata/_edit_lock_ = true
 chat = false
 title = "lobby"
 
-[node name="DoorUp" parent="Lobby" node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
+[node name="DoorUp" parent="Lobby" unique_id=441310827 node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
 position = Vector2(248, 40)
-rot = 0
 other = NodePath("../../RoomUp/Door")
 
-[node name="DoorRight" parent="Lobby" node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
+[node name="DoorRight" parent="Lobby" unique_id=2086578557 node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
 position = Vector2(472, 168)
-rot = 1
 other = NodePath("../../RoomRight/Door")
+rot = 1
 
-[node name="DoorDown" parent="Lobby" node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
+[node name="DoorDown" parent="Lobby" unique_id=936885499 node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
 position = Vector2(248, 248)
-rot = 2
 other = NodePath("../../RoomDown/Door")
+rot = 2
 
-[node name="DoorLeft" parent="Lobby" node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
+[node name="DoorLeft" parent="Lobby" unique_id=1358871103 node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
 position = Vector2(8, 168)
-rot = 3
 other = NodePath("../../RoomLeft/Door")
+rot = 3
 
-[node name="RoomUp" parent="." instance=ExtResource("4_jyhfs")]
+[node name="RoomUp" parent="." unique_id=1754157998 instance=ExtResource("4_jyhfs")]
 position = Vector2(0, -304)
 open_up = false
 open_left = false
 open_right = false
 
-[node name="Door" parent="RoomUp" node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
+[node name="Door" parent="RoomUp" unique_id=1541116285 node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
 position = Vector2(248, 248)
-rot = 2
 other = NodePath("../../Lobby/DoorUp")
+rot = 2
 
-[node name="RoomRight" parent="." instance=ExtResource("4_jyhfs")]
+[node name="RoomRight" parent="." unique_id=657350347 instance=ExtResource("4_jyhfs")]
 position = Vector2(480, 0)
 open_up = false
 open_down = false
 open_right = false
 
-[node name="Door" parent="RoomRight" node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
+[node name="Door" parent="RoomRight" unique_id=1043794377 node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
 position = Vector2(8, 168)
-rot = 3
 other = NodePath("../../Lobby/DoorRight")
+rot = 3
 
-[node name="RoomDown" parent="." instance=ExtResource("4_jyhfs")]
+[node name="RoomDown" parent="." unique_id=1625935257 instance=ExtResource("4_jyhfs")]
 position = Vector2(0, 304)
 open_down = false
 open_left = false
 open_right = false
 
-[node name="Door" parent="RoomDown" node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
+[node name="Door" parent="RoomDown" unique_id=1886205339 node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
 position = Vector2(248, 40)
-rot = 0
 other = NodePath("../../Lobby/DoorDown")
 
-[node name="RoomLeft" parent="." instance=ExtResource("4_jyhfs")]
+[node name="RoomLeft" parent="." unique_id=1404639104 instance=ExtResource("4_jyhfs")]
 position = Vector2(-480, 0)
 open_up = false
 open_down = false
 open_left = false
 
-[node name="Door" parent="RoomLeft" node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
+[node name="Door" parent="RoomLeft" unique_id=497990644 node_paths=PackedStringArray("other") instance=ExtResource("5_door")]
 position = Vector2(472, 168)
-rot = 1
 other = NodePath("../../Lobby/DoorLeft")
+rot = 1
+
+[node name="Label" type="Label" parent="." unique_id=1672777461]
+offset_right = 40.0
+offset_bottom = 23.0

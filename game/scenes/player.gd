@@ -91,4 +91,3 @@ func action() -> void:
 	var t := create_tween()
 	t.tween_property(self, "scale", Vector2(1.4, 1.4), 0.08)
 	t.tween_property(self, "scale", Vector2.ONE, 0.12)
-
