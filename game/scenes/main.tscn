@@ -5,6 +5,10 @@
 [ext_resource type="Script" uid="uid://3bi7alw4kkmk" path="res://scenes/infinite_grid.gd" id="3_sugp2"]
 [ext_resource type="PackedScene" uid="uid://dn1n0h6ty6m3f" path="res://scenes/Room.tscn" id="4_jyhfs"]
 [ext_resource type="PackedScene" uid="uid://b8u2lsnxxmycn" path="res://scenes/door.tscn" id="5_door"]
+[ext_resource type="Texture2D" uid="uid://cvimimfwuy2fl" path="res://pixil-frame-0 (5).png" id="6_85g3d"]
+[ext_resource type="Texture2D" uid="uid://coqhtdh80rw85" path="res://pixil-frame-0 (4).png" id="7_choun"]
+[ext_resource type="Texture2D" uid="uid://dw05neftvusvk" path="res://pixil-frame-0 (6).png" id="8_ya4ey"]
+[ext_resource type="Texture2D" uid="uid://b81f1jbgoamrc" path="res://pixil-frame-0 (7).png" id="9_eb6dy"]
 
 [node name="main" type="Node2D" unique_id=1482930807]
 script = ExtResource("2_main")
@@ -86,3 +90,44 @@ rot = 1
 [node name="Label" type="Label" parent="." unique_id=1672777461]
 offset_right = 40.0
 offset_bottom = 23.0
+
+[node name="PixilFrame0(5)" type="Sprite2D" parent="." unique_id=543719015]
+texture_filter = 1
+position = Vector2(120, 199)
+texture = ExtResource("6_85g3d")
+
+[node name="PixilFrame0(4)" type="Sprite2D" parent="." unique_id=1087858155]
+texture_filter = 1
+position = Vector2(-90, 101)
+texture = ExtResource("7_choun")
+
+[node name="PixilFrame0(6)" type="Sprite2D" parent="." unique_id=1340888469]
+position = Vector2(740, 209)
+texture = ExtResource("8_ya4ey")
+
+[node name="PixilFrame0(7)" type="Sprite2D" parent="." unique_id=1063598954]
+texture_filter = 1
+position = Vector2(-78, 33)
+texture = ExtResource("9_eb6dy")
+
+[node name="PixilFrame0(7)2" type="Sprite2D" parent="." unique_id=713679942]
+z_index = 4
+texture_filter = 1
+position = Vector2(378, -266)
+texture = ExtResource("9_eb6dy")
+
+[node name="PixilFrame0(7)3" type="Sprite2D" parent="." unique_id=222735996]
+texture_filter = 1
+position = Vector2(277, -267)
+texture = ExtResource("9_eb6dy")
+
+[node name="PixilFrame0(7)4" type="Sprite2D" parent="." unique_id=1875759288]
+z_index = 4
+texture_filter = 1
+position = Vector2(178, -266)
+texture = ExtResource("9_eb6dy")
+
+[node name="PixilFrame0(7)5" type="Sprite2D" parent="." unique_id=2790785]
+texture_filter = 1
+position = Vector2(77, -267)
+texture = ExtResource("9_eb6dy")
