@@ -10,7 +10,6 @@ from slack_bolt.adapter.socket_mode import SocketModeHandler
 load_dotenv(override=True)
 app = App(token=os.environ.get("SLACK_BOT_TOKEN"))
 
-# Every message goes here; callers in no room go only here. Never offered to the game.
 LOGS_CHANNEL_ID = "C0CPQ34R8MT"
 
 action_categories = ["say", "search"]
@@ -96,6 +95,12 @@ def add_channel_cmd(ack, respond, command, client):
 @app.event("member_joined_channel")
 def handle_member_joined_channel_events(body, logger):
 	logger.info(body)
+
+@app.event("message")
+def ignore_message_events():
+	# The app is subscribed to message events (including its own posts), but
+	# doesn't act on them; this stops Bolt warning about each one.
+	pass
 
 def search_display_user(name):
 	args = {"q": name}
