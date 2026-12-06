@@ -112,10 +112,36 @@ def wait_for_keys(r):
     return r
 
 
+def start_session(sid, who):
+    """Register a live call and play the intro; shared by callbacks and accepted calls."""
+    with lock:
+        calls[sid] = {"to": who, "final": [], "partial": ""}
+    broadcast({"type": "join", "call": sid, "who": mask(who)})
+    r = VoiceResponse()
+    r.say("Use 2, 4, 6 and 8 to move. Talk, then press pound to send.")
+    r.start().transcription(status_callback_url=f"{BASE}/transcript", language_code=LANG,
+                            track="inbound_track", partial_results=True)
+    return twiml(wait_for_keys(r))
+
+
+def hang_up(sid):
+    try:
+        client.calls(sid).update(status="completed")
+    except Exception as e:
+        log.warning("could not end %s: %s", sid, e)
+
+
 @app.post("/incoming")
 @twilio_only
 def incoming():
     caller = request.form.get("From", "")
+    if request.form.get("FromCountry", "") in ("US", "CA"):
+        # free to receive from here: take the call as-is instead of calling back
+        sid = request.form.get("CallSid", "")
+        if MAX_CALL_SECONDS:
+            threading.Timer(int(MAX_CALL_SECONDS), hang_up, args=[sid]).start()
+        log.info("accepting call from %s (%s)", caller, sid)
+        return start_session(sid, caller)
     r = VoiceResponse()
     r.reject(reason="busy")
     if caller.startswith("+"):
@@ -133,16 +159,7 @@ def incoming():
 @app.post("/session")
 @twilio_only
 def session():
-    sid = request.form.get("CallSid", "")
-    to = request.form.get("To", "")
-    with lock:
-        calls[sid] = {"to": to, "final": [], "partial": ""}
-    broadcast({"type": "join", "call": sid, "who": mask(to)})
-    r = VoiceResponse()
-    r.say("Use 2, 4, 6 and 8 to move. Talk, then press pound to send.")
-    r.start().transcription(status_callback_url=f"{BASE}/transcript", language_code=LANG,
-                            track="inbound_track", partial_results=True)
-    return twiml(wait_for_keys(r))
+    return start_session(request.form.get("CallSid", ""), request.form.get("To", ""))
 
 
 @app.post("/wait")
