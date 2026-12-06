@@ -291,7 +291,10 @@ def channels():
             except SlackApiError as e:
                 log.warning("could not look up channel %s: %s", cid, e)
         out.append({"id": cid, "name": channel_names.get(cid)})
-    return jsonify(channels=out)
+    resp = jsonify(channels=out)
+    # the web build runs on another origin (itch.io); auth is the token, not cookies
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    return resp
 
 
 @sock.route("/game")

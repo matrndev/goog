@@ -4,3 +4,4 @@
 .env
 __pycache__/
 phone_link.cfg
+export/

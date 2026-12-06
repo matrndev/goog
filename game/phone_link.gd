@@ -42,10 +42,25 @@ func _ready() -> void:
 	_open()
 
 
+## Browsers can't put custom headers on a WebSocket handshake (Godot drops
+## handshake_headers on Web), and a custom header on HTTP forces a CORS
+## preflight; so on Web the token goes in the query string instead.
+func _with_token(u: String) -> String:
+	if not OS.has_feature("web"):
+		return u
+	return u + ("&" if "?" in u else "?") + "token=" + token.uri_encode()
+
+
+func _token_headers() -> PackedStringArray:
+	if OS.has_feature("web"):
+		return PackedStringArray()
+	return PackedStringArray(["X-Game-Token: " + token])
+
+
 func _open() -> void:
 	_ws = WebSocketPeer.new()
-	_ws.handshake_headers = PackedStringArray(["X-Game-Token: " + token])
-	if _ws.connect_to_url(url) != OK:
+	_ws.handshake_headers = _token_headers()
+	if _ws.connect_to_url(_with_token(url)) != OK:
 		_retry_in = RETRY_SECONDS
 
 
@@ -88,7 +103,7 @@ func fetch_channels() -> void:
 	# wss://host/game -> https://host/api/channels
 	var api := url.replace("wss://", "https://").replace("ws://", "http://")
 	api = api.substr(0, api.rfind("/")) + "/api/channels"
-	if _http.request(api, PackedStringArray(["X-Game-Token: " + token])) != OK:
+	if _http.request(_with_token(api), _token_headers()) != OK:
 		push_warning("PhoneLink: could not request " + api)
 
 
