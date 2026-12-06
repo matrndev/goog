@@ -20,18 +20,22 @@ position = Vector2(240, 160)
 shape = SubResource("RectangleShape2D_4vkhl")
 
 [node name="Left" type="TileMapLayer" parent="." unique_id=1390311658]
+visible = false
 z_index = 2
 tile_map_data = PackedByteArray("AAAAAAoAAAAAAAMAAAAAAAsAAAAAAAMAAAAAAAkAAAAAAAMAAAA=")
 tile_set = ExtResource("1_llheb")
 
 [node name="Right" type="TileMapLayer" parent="." unique_id=1371679725]
+visible = false
 tile_map_data = PackedByteArray("AAAdAAkAAAACAAMAAAAdAAoAAAACAAMAAAAdAAsAAAACAAMAAAA=")
 tile_set = ExtResource("1_llheb")
 
 [node name="Up" type="TileMapLayer" parent="." unique_id=643200235]
+visible = false
 tile_map_data = PackedByteArray("AAAOAAIAAAABAAAAAAAOAAMAAAABAAEAAAAOAAQAAAABAAIAAAAPAAIAAAABAAAAAAAPAAMAAAABAAEAAAAPAAQAAAABAAIAAAAQAAIAAAABAAAAAAAQAAMAAAABAAEAAAAQAAQAAAABAAIAAAA=")
 tile_set = ExtResource("1_llheb")
 
 [node name="Down" type="TileMapLayer" parent="." unique_id=857375837]
+visible = false
 tile_map_data = PackedByteArray("AAAOAA8AAAABAAQAAAAPAA8AAAABAAQAAAAQAA8AAAABAAQAAAA=")
 tile_set = ExtResource("1_llheb")
