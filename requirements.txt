@@ -3,3 +3,5 @@ python-dotenv
 twilio
 slack-sdk
 rapidfuzz
+flask-sock
+slack-bolt

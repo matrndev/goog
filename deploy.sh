@@ -48,6 +48,7 @@ TWILIO_AUTH_TOKEN=your_auth_token
 TWILIO_NUMBER=+10000000000
 PUBLIC_URL=http://your.server.address
 SPEECH_LANG=en-US
+GAME_TOKEN=pick_a_long_random_string
 EOF
     need_env=1
   fi

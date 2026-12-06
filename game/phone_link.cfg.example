@@ -1,0 +1,8 @@
+; Copy to phone_link.cfg (gitignored) and fill in.
+; url: your public server through the reverse proxy, e.g. wss://goog.example.com/game
+;      or ws://localhost:5000/game when running server.py locally
+; token: the same value as GAME_TOKEN in the server's .env
+
+[server]
+url="wss://your.server.address/game"
+token="pick_a_long_random_string"

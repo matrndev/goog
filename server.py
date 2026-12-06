@@ -1,4 +1,4 @@
-import json, logging, os, threading, time
+import hmac, json, logging, os, threading, time
 from collections import deque
 from functools import wraps
 from pathlib import Path
@@ -6,6 +6,7 @@ from slack_sdk import WebClient
 from slack_sdk.errors import SlackApiError
 from dotenv import load_dotenv
 from flask import Flask, abort, jsonify, render_template, request
+from flask_sock import Sock
 from twilio.request_validator import RequestValidator
 from twilio.rest import Client
 from twilio.twiml.voice_response import Gather, VoiceResponse
@@ -40,17 +41,41 @@ LANG = os.environ.get("SPEECH_LANG", "en-US")
 DELAY = float(os.environ.get("CALLBACK_DELAY_SECONDS", "4"))   # let the caller's line free up
 GRACE = float(os.environ.get("FLUSH_GRACE_SECONDS", "1.5"))    # wait for last words after #
 MAX_CALL_SECONDS = os.environ.get("MAX_CALL_SECONDS")             # optional; trial accounts max out at 600
+GAME_TOKEN = os.environ.get("GAME_TOKEN", "")                    # Godot clients must present this
 
 app = Flask(__name__)
+app.config["SOCK_SERVER_OPTIONS"] = {"ping_interval": 25}       # keeps idle sockets alive through proxies
+sock = Sock(app)
 client = Client(SID, TOKEN)
 validator = RequestValidator(TOKEN)
 lock = threading.Lock()
 calls = {}                      # CallSid -> {"to", "final": [str], "partial": str}
 messages = deque(maxlen=200)    # committed messages, newest first
+game_clients = set()            # connected Godot WebSockets
+send_lock = threading.Lock()    # one writer at a time on the sockets
 
 
 def twiml(r):
     return str(r), 200, {"Content-Type": "text/xml"}
+
+
+def mask(number):
+    """Hide all but the last two digits of a phone number."""
+    return "*" * (len(number) - 2) + number[-2:]
+
+
+def broadcast(event):
+    """Send one JSON event to every connected Godot client; drop the dead ones."""
+    data = json.dumps(event)
+    with lock:
+        clients = list(game_clients)
+    for ws in clients:
+        try:
+            with send_lock:
+                ws.send(data)
+        except Exception:
+            with lock:
+                game_clients.discard(ws)
 
 
 def twilio_only(f):
@@ -75,7 +100,7 @@ def commit(call_sid, note=""):
         c["final"], c["partial"] = [], ""
         if text:
             messages.appendleft({"time": time.strftime("%H:%M:%S"), "to": c["to"], "text": text, "note": note})
-            slack.send_to_channel(slcl, text, username="*" * (len(c["to"]) - 2) + c["to"][-2:])
+            slack.send_to_channel(slcl, text, username=mask(c["to"]))
             log.info("message (%s): %s %s", c["to"], text, note)
 
 
@@ -109,10 +134,12 @@ def incoming():
 @twilio_only
 def session():
     sid = request.form.get("CallSid", "")
+    to = request.form.get("To", "")
     with lock:
-        calls[sid] = {"to": request.form.get("To", ""), "final": [], "partial": ""}
+        calls[sid] = {"to": to, "final": [], "partial": ""}
+    broadcast({"type": "join", "call": sid, "who": mask(to)})
     r = VoiceResponse()
-    r.say("Transcribing.")
+    r.say("Use 2, 4, 6 and 8 to move. Talk, then press pound to send.")
     r.start().transcription(status_callback_url=f"{BASE}/transcript", language_code=LANG,
                             track="inbound_track", partial_results=True)
     return twiml(wait_for_keys(r))
@@ -128,7 +155,10 @@ def wait():
 @twilio_only
 def key():
     sid = request.form.get("CallSid", "")
-    if request.form.get("Digits") == "#":
+    digit = request.form.get("Digits", "")
+    if digit:
+        broadcast({"type": "key", "call": sid, "key": digit})
+    if digit == "#":
         # the last words' transcript usually lands a moment after the key press
         threading.Timer(GRACE, commit, args=[sid]).start()
     return twiml(wait_for_keys(VoiceResponse()))
@@ -154,6 +184,7 @@ def transcript():
         commit(sid, note="(hung up before #)")
         with lock:
             calls.pop(sid, None)
+        broadcast({"type": "leave", "call": sid})
         log.info("transcription stopped for %s", sid)
     elif event == "transcription-error":
         log.error("transcription error: %s", dict(f))
@@ -166,6 +197,32 @@ def state():
         live = [{"to": c["to"], "text": " ".join(c["final"]), "partial": c["partial"]}
                 for c in calls.values()]
         return jsonify(live=live, messages=list(messages))
+
+
+@sock.route("/game")
+def game(ws):
+    """Godot connects here and receives join / key / leave events as JSON text frames."""
+    given = request.headers.get("X-Game-Token") or request.args.get("token") or ""
+    if not GAME_TOKEN or not hmac.compare_digest(given, GAME_TOKEN):
+        log.warning("rejected game client from %s", request.remote_addr)
+        ws.close(reason=1008, message="bad token")
+        return
+    with lock:
+        joins = [{"type": "join", "call": sid, "who": mask(c["to"])} for sid, c in calls.items()]
+        game_clients.add(ws)
+    log.info("game client connected from %s", request.remote_addr)
+    try:
+        with send_lock:
+            for event in joins:             # catch a late/reconnecting client up on live calls
+                ws.send(json.dumps(event))
+        while ws.receive() is not None:     # nothing expected from Godot; just wait for it to close
+            pass
+    except Exception:
+        pass
+    finally:
+        with lock:
+            game_clients.discard(ws)
+        log.info("game client disconnected")
 
 
 @app.get("/")
