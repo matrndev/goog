@@ -1,4 +1,4 @@
-import hmac, json, logging, os, threading, time
+import hashlib, hmac, json, logging, os, threading, time
 from collections import deque
 from functools import wraps
 from pathlib import Path
@@ -45,6 +45,8 @@ GAME_TOKEN = os.environ.get("GAME_TOKEN", "")
 TEST_NUMBER = os.environ.get("TEST_NUMBER", "").strip()
 IDLE_SECONDS = int(os.environ.get("IDLE_SECONDS", "30"))
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+# keys the avatar colour; without the key a colour can't be matched back to a number
+COLOR_SECRET = (os.environ.get("COLOR_SECRET") or TOKEN).encode()
 
 app = Flask(__name__)
 app.config["SOCK_SERVER_OPTIONS"] = {"ping_interval": 25}
@@ -64,6 +66,16 @@ def twiml(r):
 
 def mask(number):
     return "*" * (len(number) - 2) + number[-2:]
+
+
+def hue(number):
+    """Stable avatar hue (0..1) for a phone number: same caller, same colour."""
+    digest = hmac.new(COLOR_SECRET, b"avatar-colour:" + number.encode(), hashlib.sha256).digest()
+    return int.from_bytes(digest[:2], "big") / 65536
+
+
+def join_event(sid, who):
+    return {"type": "join", "call": sid, "who": mask(who), "hue": hue(who)}
 
 
 def broadcast(event):
@@ -116,6 +128,8 @@ def commit(call_sid, note=""):
                                  "note": note, "channel": c["channel"]})
             slack.send_to_channel(slcl, text, channel_id=c["channel"], username=mask(c["to"]))
             log.info("message (%s): %s %s", c["to"], text, note)
+    if text:
+        broadcast({"type": "say", "call": call_sid, "text": text})  # speech bubble; takes the lock itself
 
 
 def touch(sid):
@@ -137,7 +151,7 @@ def start_session(sid, who):
         # channel: Slack channel of the room the caller's avatar is in (None = logs only)
         calls[sid] = {"to": who, "final": [], "partial": "", "last": time.monotonic(), "channel": None,
                       "sending": False}  # sending: # pressed, waiting out GRACE
-    broadcast({"type": "join", "call": sid, "who": mask(who)})
+    broadcast(join_event(sid, who))
     r = VoiceResponse()
     r.say("Use 2, 4, 6 and 8 to move. Talk, then press pound to send.")
     r.start().transcription(status_callback_url=f"{BASE}/transcript", language_code=LANG,
@@ -287,7 +301,7 @@ def game(ws):
         ws.close(reason=1008, message="bad token")
         return
     with lock:
-        joins = [{"type": "join", "call": sid, "who": mask(c["to"])} for sid, c in calls.items()]
+        joins = [join_event(sid, c["to"]) for sid, c in calls.items()]
         game_clients.add(ws)
     log.info("game client connected from %s", request.remote_addr)
     try:

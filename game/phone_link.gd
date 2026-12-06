@@ -6,9 +6,10 @@ extends Node
 ## gitignored so the token stays out of the repo). Env vars GOOG_WS_URL and
 ## GOOG_GAME_TOKEN override the file.
 
-signal joined(call_sid: String, who: String)
+signal joined(call_sid: String, who: String, hue: float)  # hue: 0..1, stable per phone number
 signal key_pressed(call_sid: String, key: String)
 signal left(call_sid: String)
+signal said(call_sid: String, text: String)  # a message the caller just sent
 signal connection_changed(connected: bool)
 signal channels_received(channels: Array)  # [{id, name}] from GET /api/channels
 
@@ -119,8 +120,10 @@ func _handle(text: String) -> void:
 	var sid: String = ev.get("call", "")
 	match ev.get("type", ""):
 		"join":
-			joined.emit(sid, ev.get("who", "?"))
+			joined.emit(sid, ev.get("who", "?"), float(ev.get("hue", randf())))
 		"key":
 			key_pressed.emit(sid, ev.get("key", ""))
 		"leave":
 			left.emit(sid)
+		"say":
+			said.emit(sid, str(ev.get("text", "")))

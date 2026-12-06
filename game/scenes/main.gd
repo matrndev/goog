@@ -4,7 +4,8 @@ extends Node2D
 ## has a collision polygon (so the closed-door overlays block their openings).
 ## Walking into a door's cell goes through to its paired door.
 ## Whenever a player's room changes, the server is told which Slack channel they speak in.
-## For testing without a phone, number keys 2/4/6/8/5 drive a "local" player.
+## For testing without a phone, number keys 2/4/6/8/5 drive a "local" player and
+## Enter makes it say a sample message.
 
 const DIRS := {
 	"2": Vector2i.UP,
@@ -21,6 +22,8 @@ const DEV_KEYS := {
 	KEY_5: "5", KEY_KP_5: "5",
 }
 const SPAWN_SEARCH_LIMIT := 2000  # cells; enough for any room
+const DEV_LINES := ["hi", "hello everyone!", "is anyone in this room?",
+	"this is a really long message that will not fit in the speech bubble so it gets cut off"]
 
 var PlayerScene: PackedScene = preload("res://scenes/player.tscn")
 var players := {}  # call sid -> player node
@@ -31,6 +34,7 @@ var layers: Array[TileMapLayer] = []
 @onready var map: TileMapLayer = $TileMapLayer  # empty; used only for cell <-> pixel maths
 @onready var lobby: Room2D = $Lobby
 @onready var camera := Camera2D.new()
+@onready var actors := Node2D.new()  # players; y-sorted so lower ones stand in front
 
 
 func _ready() -> void:
@@ -44,6 +48,9 @@ func _ready() -> void:
 		if n is TileMapLayer and n != map:
 			layers.append(n)
 
+	actors.y_sort_enabled = true
+	actors.z_index = 3  # above the rooms' wall overlays (z 2)
+	add_child(actors)
 	add_child(camera)
 	camera.make_current()
 	_fit_camera()
@@ -52,20 +59,23 @@ func _ready() -> void:
 	PhoneLink.joined.connect(_on_joined)
 	PhoneLink.key_pressed.connect(_on_key)
 	PhoneLink.left.connect(_on_left)
+	PhoneLink.said.connect(_on_said)
 	PhoneLink.connection_changed.connect(_on_connection_changed)
 	PhoneLink.channels_received.connect(_on_channels)
 
 
-func _on_joined(sid: String, who: String) -> void:
+## hue comes from the server, keyed on the phone number with a secret: the same caller
+## always gets the same colour, but the colour doesn't reveal the number.
+func _on_joined(sid: String, who: String, hue: float) -> void:
 	if players.has(sid):
 		return
 	var cell := _free_cell_near(lobby.center_cell())
 	var p = PlayerScene.instantiate()
 	p.who = who
 	p.sid = sid
-	p.color = Color.from_hsv(float(hash(sid) % 360) / 360.0, 0.6, 0.95)
+	p.color = Color.from_hsv(hue, 0.65, 0.9)
 	p.place(cell, _pixel(cell))
-	add_child(p)
+	actors.add_child(p)
 	players[sid] = p
 	_update_room(p)
 
@@ -131,6 +141,12 @@ func _on_channels(channels: Array) -> void:
 		_update_room(p)
 
 
+func _on_said(sid: String, text: String) -> void:
+	var p = players.get(sid)
+	if p != null:
+		p.say(text)
+
+
 func _on_left(sid: String) -> void:
 	if players.has(sid):
 		players[sid].queue_free()
@@ -148,9 +164,16 @@ func _on_connection_changed(up: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and DEV_KEYS.has(event.keycode):
-		if not players.has(LOCAL_ID):
-			_on_joined(LOCAL_ID, "local")
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	var say: bool = event.keycode in [KEY_ENTER, KEY_KP_ENTER]
+	if not say and not DEV_KEYS.has(event.keycode):
+		return
+	if not players.has(LOCAL_ID):
+		_on_joined(LOCAL_ID, "local", randf())
+	if say:
+		_on_said(LOCAL_ID, DEV_LINES.pick_random())
+	else:
 		_on_key(LOCAL_ID, DEV_KEYS[event.keycode])
 
 
