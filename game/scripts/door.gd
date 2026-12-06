@@ -1,27 +1,40 @@
+@tool
 class_name Door2D
 extends Node2D
+## A doorway, sitting on the wall cell of a room's opening. main.gd sends a player
+## who walks into this cell through to `other`, one step inside the other door's room.
+## `rot` says which way "inside" is: 0 down, 1 left, 2 up, 3 right. The marker strip
+## ($D) sits on that edge, so in the editor it should face into the room.
+
+const INWARD: Array[Vector2i] = [Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT]
+
+## The door this one leads to. Setting it also links the other door back.
 @export var other: Door2D:
-	get: return other
 	set(val):
-		val.other = self
+		if other == val:
+			return
 		other = val
-@export_range(0,3,1) var rot: int:
-	get: return rot
+		if val != null and val.other != self:
+			val.other = self
+
+@export_range(0, 3, 1) var rot := 0:
 	set(val):
-		$D.rotation_degrees = 90*val
 		rot = val
+		# During scene loading the setter runs before $D exists; _ready applies it then.
+		if is_node_ready():
+			_apply_rot()
+
 @export var room: Room2D
 
-# Called when the node enters the scene tree for the first time.
+
 func _ready() -> void:
-	await get_tree().create_timer(0.1).timeout
-	$D.body_entered.connect(_on_enter)
+	_apply_rot()
 
-func _on_enter(body: Node2D) -> void:
-	if body.is_in_group("player"):
-		print(str(body)+" entered door "+str(name)+", going to "+str(other.name))
-		body.global_position = other.global_position
 
-# Called every frame. 'delta' is the elapsed time since the previous frame.
-func _process(delta: float) -> void:
-	pass
+func _apply_rot() -> void:
+	$D.rotation_degrees = 90 * rot
+
+
+## Grid direction from this doorway into its room.
+func inward() -> Vector2i:
+	return INWARD[rot]

@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://bvp2jf3c6wbbj" path="res://scenes/main.gd" id="2_main"]
 [ext_resource type="Script" uid="uid://3bi7alw4kkmk" path="res://scenes/infinite_grid.gd" id="3_sugp2"]
 [ext_resource type="PackedScene" uid="uid://dn1n0h6ty6m3f" path="res://scenes/Room.tscn" id="4_jyhfs"]
+[ext_resource type="PackedScene" uid="uid://b8u2lsnxxmycn" path="res://scenes/door.tscn" id="5_door"]
 
 [node name="main" type="Node2D" unique_id=1482930807]
 script = ExtResource("2_main")
@@ -16,4 +17,70 @@ tile_set = ExtResource("2_0wfyh")
 script = ExtResource("3_sugp2")
 metadata/_edit_lock_ = true
 
-[node name="Room" parent="." unique_id=670229588 instance=ExtResource("4_jyhfs")]
+[node name="Lobby" parent="." unique_id=670229588 instance=ExtResource("4_jyhfs")]
+chat = false
+title = "lobby"
+
+[node name="DoorUp" parent="Lobby" instance=ExtResource("5_door")]
+position = Vector2(248, 40)
+rot = 0
+other = NodePath("../../RoomUp/Door")
+
+[node name="DoorRight" parent="Lobby" instance=ExtResource("5_door")]
+position = Vector2(472, 168)
+rot = 1
+other = NodePath("../../RoomRight/Door")
+
+[node name="DoorDown" parent="Lobby" instance=ExtResource("5_door")]
+position = Vector2(248, 248)
+rot = 2
+other = NodePath("../../RoomDown/Door")
+
+[node name="DoorLeft" parent="Lobby" instance=ExtResource("5_door")]
+position = Vector2(8, 168)
+rot = 3
+other = NodePath("../../RoomLeft/Door")
+
+[node name="RoomUp" parent="." instance=ExtResource("4_jyhfs")]
+position = Vector2(0, -304)
+open_up = false
+open_left = false
+open_right = false
+
+[node name="Door" parent="RoomUp" instance=ExtResource("5_door")]
+position = Vector2(248, 248)
+rot = 2
+other = NodePath("../../Lobby/DoorUp")
+
+[node name="RoomRight" parent="." instance=ExtResource("4_jyhfs")]
+position = Vector2(480, 0)
+open_up = false
+open_down = false
+open_right = false
+
+[node name="Door" parent="RoomRight" instance=ExtResource("5_door")]
+position = Vector2(8, 168)
+rot = 3
+other = NodePath("../../Lobby/DoorRight")
+
+[node name="RoomDown" parent="." instance=ExtResource("4_jyhfs")]
+position = Vector2(0, 304)
+open_down = false
+open_left = false
+open_right = false
+
+[node name="Door" parent="RoomDown" instance=ExtResource("5_door")]
+position = Vector2(248, 40)
+rot = 0
+other = NodePath("../../Lobby/DoorDown")
+
+[node name="RoomLeft" parent="." instance=ExtResource("4_jyhfs")]
+position = Vector2(-480, 0)
+open_up = false
+open_down = false
+open_left = false
+
+[node name="Door" parent="RoomLeft" instance=ExtResource("5_door")]
+position = Vector2(472, 168)
+rot = 1
+other = NodePath("../../Lobby/DoorLeft")

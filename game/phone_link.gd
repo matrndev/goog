@@ -10,6 +10,7 @@ signal joined(call_sid: String, who: String)
 signal key_pressed(call_sid: String, key: String)
 signal left(call_sid: String)
 signal connection_changed(connected: bool)
+signal channels_received(channels: Array)  # [{id, name}] from GET /api/channels
 
 const CONFIG_PATH := "res://phone_link.cfg"
 const RETRY_SECONDS := 2.0
@@ -21,6 +22,7 @@ var connected := false
 
 var _ws := WebSocketPeer.new()
 var _retry_in := 0.0
+var _http: HTTPRequest
 
 
 func _ready() -> void:
@@ -60,6 +62,7 @@ func _process(delta: float) -> void:
 				connected = true
 				print("PhoneLink: connected to ", url)
 				connection_changed.emit(true)
+				fetch_channels()
 			while _ws.get_available_packet_count() > 0:
 				_handle(_ws.get_packet().get_string_from_utf8())
 		WebSocketPeer.STATE_CLOSED:
@@ -71,6 +74,30 @@ func _process(delta: float) -> void:
 				set_process(false)
 				return
 			_retry_in = RETRY_SECONDS
+
+
+## Ask the server for the allowed Slack channels; answers with channels_received.
+## Runs on every (re)connect so channels added with /goog-add-channel show up.
+func fetch_channels() -> void:
+	if _http == null:
+		_http = HTTPRequest.new()
+		add_child(_http)
+		_http.request_completed.connect(_on_channels_response)
+	_http.cancel_request()
+	# wss://host/game -> https://host/api/channels
+	var api := url.replace("wss://", "https://").replace("ws://", "http://")
+	api = api.substr(0, api.rfind("/")) + "/api/channels"
+	if _http.request(api, PackedStringArray(["X-Game-Token: " + token])) != OK:
+		push_warning("PhoneLink: could not request " + api)
+
+
+func _on_channels_response(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+		push_warning("PhoneLink: /api/channels failed (result %d, HTTP %d)" % [result, code])
+		return
+	var data = JSON.parse_string(body.get_string_from_utf8())
+	if typeof(data) == TYPE_DICTIONARY and typeof(data.get("channels")) == TYPE_ARRAY:
+		channels_received.emit(data["channels"])
 
 
 ## Send a JSON event to the server (dropped if not connected).

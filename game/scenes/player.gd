@@ -9,7 +9,8 @@ var grid_pos := Vector2i.ZERO
 var color := Color.WHITE
 var who := ""
 var sid := ""  # call SID, the id the server knows this caller by
-var room: Node = null  # Room the player is currently standing in
+var room: Node = null  # Room2D the player is standing in (null = corridor/outside)
+var channel := ""  # Slack channel last reported to the server for this player
 
 var _tween: Tween
 
@@ -25,9 +26,11 @@ func _ready() -> void:
 	add_child(label)
 
 
-## Jump straight to a tile (spawning).
+## Jump straight to a tile (spawning, going through a door).
 func place(cell: Vector2i, pixel: Vector2) -> void:
 	grid_pos = cell
+	if _tween:
+		_tween.kill()  # or an unfinished step would drag it back
 	position = pixel
 
 
