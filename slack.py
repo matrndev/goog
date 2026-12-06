@@ -97,7 +97,7 @@ def handle_mention(client, id):
 	response = client.users_info(user=id)
 	return response
 
-LOGS_CHANNEL_ID = "C0BEJPG9UKU"
+LOGS_CHANNEL_ID = "C0CPQ34R8MT"
 
 def send_to_channel(client, text, channel_id=None, username="goog"):
 	"""Post to channel_id (if given) and always to the logs channel."""
