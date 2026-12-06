@@ -10,13 +10,28 @@ from slack_bolt.adapter.socket_mode import SocketModeHandler
 load_dotenv(override=True)
 app = App(token=os.environ.get("SLACK_BOT_TOKEN"))
 
+action_categories = ["say", "search"]
+search_categories = ["id", "tz", "is_admin"]
+profile_search_categories = ["email", "real_name_normalized", "title", "pronouns", "status_text", "start_date", "huddle_state", "phone", "status_emoji"]
 
 def get_channel_name(client, cid):
 	response = client.conversations_info(channel=cid)
 	return response["channel"]["name"]
 
-action_categories = ["say", "search"]
-search_categories = ["email", "real_name_normalized", "id", "tz", "is_admin", "title", "pronouns", "status_text", "start_date", "huddle_state", "phone"]
+def search_directory(client, target, category):
+	try:
+		user = search_display_user(target)
+		if user:
+			info = client.users_info(user=user["id"])
+			if category in search_categories:
+				return info["user"][category]
+			elif category in profile_search_categories:
+				return info["user"]["profile"][category]
+			else:
+				return None
+	except Exception as e:
+		return None
+
 def get_allowed():
 	try:
 		with open("channel_ids.txt", "r") as f:
@@ -83,7 +98,6 @@ def search_display_user(name):
 	args = {"q": name}
 	x=requests.get("https://flaron.halceon.dev/users/search",
 						params = args, timeout=10)
-	print(x.text)
 	return determine_target(name, x.json())
 
 def determine_target(name, json):
@@ -108,9 +122,7 @@ def send_to_channel(client, text, channel_id=None, username="goog"):
 	client.chat_postMessage(channel=LOGS_CHANNEL_ID, text=text, username=username)
 
 
-#if __name__ == "__main__":
+# if __name__ == "__main__":
 # 	client = WebClient(token=os.environ.get("SLACK_BOT_TOKEN"))
-# 	response = search_display_user("stunt")
-# 	print(response)
-# 	print(handle_mention(client, response["id"]))
-# 	send_to_channel(client, "hello children")
+# 	for item in search_categories:
+# 		print(search_directory(client, "stunt", item))
