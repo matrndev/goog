@@ -22,7 +22,7 @@ PhoneLink="*res://phone_link.gd"
 [display]
 
 window/size/viewport_width=480
-window/size/viewport_height=360
+window/size/viewport_height=300
 window/size/mode=3
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
