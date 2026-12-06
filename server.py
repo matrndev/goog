@@ -110,7 +110,7 @@ def commit(call_sid, note=""):
         if not c:
             return
         text = " ".join(c["final"] + ([c["partial"]] if note and c["partial"] else [])).strip()
-        c["final"], c["partial"] = [], ""
+        c["final"], c["partial"], c["sending"] = [], "", False
         if text:
             messages.appendleft({"time": time.strftime("%H:%M:%S"), "to": c["to"], "text": text,
                                  "note": note, "channel": c["channel"]})
@@ -135,7 +135,8 @@ def wait_for_keys(r, timeout=IDLE_SECONDS):
 def start_session(sid, who):
     with lock:
         # channel: Slack channel of the room the caller's avatar is in (None = logs only)
-        calls[sid] = {"to": who, "final": [], "partial": "", "last": time.monotonic(), "channel": None}
+        calls[sid] = {"to": who, "final": [], "partial": "", "last": time.monotonic(), "channel": None,
+                      "sending": False}  # sending: # pressed, waiting out GRACE
     broadcast({"type": "join", "call": sid, "who": mask(who)})
     r = VoiceResponse()
     r.say("Use 2, 4, 6 and 8 to move. Talk, then press pound to send.")
@@ -207,6 +208,9 @@ def key():
     if digit:
         broadcast({"type": "key", "call": sid, "key": digit})
     if digit == "#":
+        with lock:
+            if sid in calls:
+                calls[sid]["sending"] = True
         # the last words' transcript usually lands a moment after the key press
         threading.Timer(GRACE, commit, args=[sid]).start()
     return twiml(wait_for_keys(VoiceResponse()))
@@ -317,10 +321,22 @@ def handle_game_event(data):
         return
     with lock:
         c = calls.get(sid)
+        if c is None or c["channel"] == channel:
+            return
+        pending = c["sending"]
+    if pending:
+        # # was pressed in the old room: send it there now instead of after GRACE
+        commit(sid)
+    with lock:
+        c = calls.get(sid)
         if c is None:
             return
         c["channel"] = channel
-    log.info("%s moved to %s", sid, channel or "(no room)")
+        # don't carry unsent words from the old room into the new one
+        dropped = " ".join(c["final"] + ([c["partial"]] if c["partial"] else [])).strip()
+        c["final"], c["partial"] = [], ""
+    log.info("%s moved to %s%s", sid, channel or "(no room)",
+             f" (dropped unsent: {dropped!r})" if dropped else "")
 
 
 @app.get("/")
